@@ -1,5 +1,5 @@
 import { RatingFloor } from "@/components/RatingFloor";
-import { RisingSheet } from "@/components/RisingSheet";
+import { RisingSheet, useSheetBottom } from "@/components/RisingSheet";
 import { RollWheel } from "@/features/roll/RollWheel";
 import { useRollRows } from "@/features/roll/useRollRows";
 import { curve, useCross, useReducedMotion } from "@/lib/motion";
@@ -42,7 +42,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 const FILTERS: readonly (Format | "ALL")[] = ["ALL", "VINYL", "CD", "CASSETTE", "DIGITAL"];
 
@@ -51,6 +50,9 @@ const PASSED_ON_SHOWN = 3;
 
 /** The sheet's own horizontal padding, which the band deliberately reaches out past. */
 const PAD = 20;
+
+/** What the sheet sits on when the system asks for nothing; see `useSheetBottom`. */
+const SHEET_PAD = 14;
 
 /** The air above the band. */
 const BAND_GAP = 16;
@@ -88,6 +90,7 @@ export function RollSheet({ onClose }: { readonly onClose: () => void }) {
       [width],
     ),
   });
+  const bottom = useSheetBottom(SHEET_PAD);
 
   return (
     // `fade` on the window and the rise inside it, so the dim does not travel up with the
@@ -96,17 +99,24 @@ export function RollSheet({ onClose }: { readonly onClose: () => void }) {
       <Pressable style={styles.scrim} onPress={onClose} accessible={false} />
       <View style={styles.dock} pointerEvents="box-none">
         <RisingSheet style={styles.sheet} onDismiss={onClose}>
-          <SafeAreaView edges={["bottom"]}>
-            <View style={styles.grabRow}>
-              <View style={styles.grabber} />
-            </View>
-            {/* The result is taller than the question that produced it, and on a small
-                phone taller than what is left of the screen. The grabber is above this, so
-                the drag to dismiss and the scroll never fight. */}
-            <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-              <Body logic={logic} onClose={onClose} reduced={reduced} position={position} />
-            </ScrollView>
-          </SafeAreaView>
+          <View style={styles.grabRow}>
+            <View style={styles.grabber} />
+          </View>
+          {/* The result is taller than the question that produced it, and on a small
+              phone taller than what is left of the screen. The grabber is above this, so
+              the drag to dismiss and the scroll never fight.
+
+              The scroll is the panel's own child so that it is what gives way at the
+              panel's height: wrapped in a view that does not shrink it ran on past the
+              bottom edge instead, and the last rows sat under the Android navigation bar
+              with nothing to scroll them up by. */}
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: bottom }}
+          >
+            <Body logic={logic} onClose={onClose} reduced={reduced} position={position} />
+          </ScrollView>
         </RisingSheet>
       </View>
     </Modal>
@@ -572,7 +582,7 @@ const styles = StyleSheet.create({
   },
   grabRow: { paddingTop: 12, paddingBottom: 16, alignItems: "center" },
   grabber: { width: 36, height: 4, borderRadius: 999, backgroundColor: ink(0.16) },
-  pad: { paddingHorizontal: PAD, paddingBottom: 14 },
+  pad: { paddingHorizontal: PAD },
   title: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 25, color: colors.ink },
   lede: { fontSize: 12, lineHeight: 18, color: colors.inkMuted, marginTop: 5 },
   resultHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
