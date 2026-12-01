@@ -9,7 +9,7 @@ import type { Format } from "@janne6565/rekordo-shared";
 import { FORMAT_LABELS } from "@janne6565/rekordo-shared";
 import { useRouter } from "expo-router";
 import i18n from "i18next";
-import { Check, ChevronRight, EyeOff, Heart, LibraryBig } from "lucide-react-native";
+import { ChevronRight, EyeOff, Heart, LibraryBig } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -233,17 +233,10 @@ function Single({ entry, item }: { readonly entry: ActivityEntry; readonly item:
 
   return (
     <View style={styles.single}>
-      <View>
-        <ReleaseArt
-          release={{ coverArtUrl: item.coverArtUrl ?? null, format: item.format as Format }}
-          style={{ width: 184, height: 184, borderRadius: 5 }}
-        />
-        {fulfilled && (
-          <View style={styles.badge}>
-            <Check size={15} color={colors.onInk} strokeWidth={2.4} />
-          </View>
-        )}
-      </View>
+      <ReleaseArt
+        release={{ coverArtUrl: item.coverArtUrl ?? null, format: item.format as Format }}
+        style={{ width: 184, height: 184, borderRadius: 5 }}
+      />
       <Text style={styles.singleTitle}>{item.title}</Text>
       {item.artistName ? <Text style={styles.singleArtist}>{item.artistName}</Text> : null}
       {meta !== "" && <Text style={styles.singleMeta}>{meta}</Text>}
@@ -413,19 +406,6 @@ const styles = StyleSheet.create({
   hiddenIcon: { width: 48, alignItems: "center" },
   hiddenText: { fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 17, color: colors.inkMuted },
   single: { alignItems: "center", paddingTop: 10, paddingHorizontal: 20, paddingBottom: 26 },
-  badge: {
-    position: "absolute",
-    right: -9,
-    bottom: -9,
-    width: 30,
-    height: 30,
-    borderRadius: 999,
-    backgroundColor: colors.accent,
-    borderWidth: 3,
-    borderColor: colors.paper,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   singleTitle: {
     fontFamily: fonts.serif,
     fontSize: 26,

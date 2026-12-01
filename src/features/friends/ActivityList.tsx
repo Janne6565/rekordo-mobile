@@ -142,12 +142,15 @@ function Entry({ entry, onOpen }: { readonly entry: ActivityEntry; readonly onOp
        * Never a bare image otherwise: four covers in ten are a 404 at the archive, so this
        * falls back to the format silhouette like every other tile in the app.
        */}
-      {isAboutARecord(entry) && (
-        <ReleaseArt
-          release={{ coverArtUrl: entry.coverArtUrl ?? null, format: entry.format as Format }}
-          style={{ width: 48, height: 40, borderRadius: 6 }}
-        />
-      )}
+      {isAboutARecord(entry) &&
+        (count > 1 && stackOf(entry).length > 1 ? (
+          <CoverStack sleeves={stackOf(entry)} more={count - stackOf(entry).length} />
+        ) : (
+          <ReleaseArt
+            release={{ coverArtUrl: entry.coverArtUrl ?? null, format: entry.format as Format }}
+            style={{ width: 48, height: 40, borderRadius: 6 }}
+          />
+        ))}
     </Pressable>
   );
 }
@@ -168,6 +171,58 @@ function titlesLine(entry: ActivityEntry, count: number): string | null {
   const more = count - titles.length;
   const joined = titles.join(", ");
   return more > 0 ? i18n.t("friends.titlesMore", { titles: joined, count: more }) : joined;
+}
+
+interface Sleeve {
+  readonly coverArtUrl: string | null;
+  readonly format?: Format;
+}
+
+/**
+ * Up to three sleeves for a grouped line, newest in front.
+ *
+ * Read from the line's records where the server sends them, so a record without a cover
+ * still takes its place as its format silhouette; an older server sends only the cover
+ * URLs it found.
+ */
+function stackOf(entry: ActivityEntry): Sleeve[] {
+  const items = itemsOf(entry);
+  if (items.length > 0) {
+    return items.slice(0, 3).map((item) => ({
+      coverArtUrl: item.coverArtUrl ?? null,
+      format: item.format as Format | undefined,
+    }));
+  }
+  return (entry.collapsedCovers ?? []).slice(0, 3).map((url) => ({ coverArtUrl: url }));
+}
+
+/**
+ * The fan of sleeves beside a grouped line, as the web draws it: the newest in front, the
+ * others peeking out behind it, so the row says "several records" before it is read.
+ */
+function CoverStack({
+  sleeves,
+  more,
+}: { readonly sleeves: readonly Sleeve[]; readonly more: number }) {
+  return (
+    <View style={styles.stack}>
+      {sleeves.map((sleeve, index) => (
+        <View
+          // biome-ignore lint/suspicious/noArrayIndexKey: the stack is fixed and never reordered
+          key={index}
+          style={[styles.stackSleeve, { left: index * 6, zIndex: sleeves.length - index }]}
+        >
+          <ReleaseArt release={sleeve} style={{ width: 33, height: 33, borderRadius: 4 }} />
+        </View>
+      ))}
+      {/* How many more the fan leaves out, so seven never reads as three. */}
+      {more > 0 && (
+        <View style={styles.stackMore}>
+          <Text style={styles.stackMoreText}>+{more}</Text>
+        </View>
+      )}
+    </View>
+  );
 }
 
 /**
@@ -295,6 +350,36 @@ const styles = StyleSheet.create({
   line: { fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 19, color: colors.ink },
   strong: { fontWeight: "700" },
   meta: { fontFamily: fonts.sans, fontSize: 12, color: colors.inkMuted, marginTop: 2 },
+  stack: { width: 48, height: 40, position: "relative" },
+  stackMore: {
+    position: "absolute",
+    right: -4,
+    bottom: -6,
+    zIndex: 10,
+    height: 18,
+    minWidth: 22,
+    paddingHorizontal: 5,
+    borderRadius: 999,
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stackMoreText: {
+    fontFamily: "ui-monospace",
+    fontSize: 10,
+    fontWeight: "500",
+    color: colors.inkMuted,
+  },
+  stackSleeve: {
+    position: "absolute",
+    top: 2,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: colors.paper,
+    backgroundColor: colors.paper,
+  },
   seeAll: {
     fontFamily: fonts.sans,
     fontSize: 12,
