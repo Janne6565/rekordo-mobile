@@ -77,6 +77,14 @@ interface RisingSheetProps {
   /** How that exit moves; a swipe-down's drop unless the sheet's design says otherwise. */
   readonly exitMs?: number;
   readonly exitEasing?: (value: number) => number;
+  /**
+   * Whether a drag may start anywhere on the panel rather than only on the grab strip.
+   *
+   * For a sheet with nothing in it that scrolls, where `GRAB_ZONE` has nothing to protect
+   * and only makes a swipe that lands on the content do nothing. A press on something
+   * tappable still goes to it first; the panel takes the touch over once it moves down.
+   */
+  readonly dragAnywhere?: boolean;
   readonly children: React.ReactNode;
 }
 
@@ -112,6 +120,7 @@ export function RisingSheet({
   onExited,
   exitMs = LEAVE_MS,
   exitEasing = EASE_IN,
+  dragAnywhere = false,
   children,
 }: RisingSheetProps) {
   const translateY = useRef(new Animated.Value(0)).current;
@@ -227,7 +236,18 @@ export function RisingSheet({
         onStartShouldSetPanResponder: (event) =>
           onDismiss !== undefined &&
           !dismissing.current &&
-          event.nativeEvent.locationY <= GRAB_ZONE,
+          (dragAnywhere || event.nativeEvent.locationY <= GRAB_ZONE),
+        /*
+         * A drag that starts on something tappable -- which claimed the press itself -- is
+         * taken over once it is plainly a downward drag. Only with `dragAnywhere`, because
+         * elsewhere the thing below the strip may be a ScrollView that needs the move.
+         */
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          dragAnywhere &&
+          onDismiss !== undefined &&
+          !dismissing.current &&
+          gesture.dy > 8 &&
+          gesture.dy > Math.abs(gesture.dx),
         onPanResponderMove: (_event, gesture) => {
           // Clamped at nought: the panel is already at the bottom of the screen, and
           // letting it be dragged upward would open a gap under it.
@@ -239,7 +259,7 @@ export function RisingSheet({
         },
         onPanResponderTerminate: () => settle(),
       }),
-    [leave, onDismiss, settle, translateY],
+    [dragAnywhere, leave, onDismiss, settle, translateY],
   );
 
   const onLayout = (event: LayoutChangeEvent) => {

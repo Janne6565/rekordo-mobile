@@ -68,6 +68,8 @@ export function ActivitySheet({
       scrimColor={SCRIM}
       sheetStyle={[styles.sheet, { maxHeight: Math.round(height * 0.9) }]}
       design={SHEET_PAD}
+      // A single record has no list to scroll, so a swipe on the cover closes it too.
+      dragAnywhere={!grouped}
     >
       {(close) => (
         <>

@@ -21,6 +21,7 @@ export function ScrimSheet({
   design,
   exitMs,
   exitEasing,
+  dragAnywhere,
   children,
 }: {
   readonly open: boolean;
@@ -31,6 +32,8 @@ export function ScrimSheet({
   readonly design: number;
   readonly exitMs?: number;
   readonly exitEasing?: (value: number) => number;
+  /** See `RisingSheet`: for a sheet with nothing that scrolls. */
+  readonly dragAnywhere?: boolean;
   readonly children: (close: (then: () => void) => void) => ReactNode;
 }) {
   const bottom = useSheetBottom(design);
@@ -102,6 +105,7 @@ export function ScrimSheet({
           onExited={finish}
           exitMs={exitMs}
           exitEasing={exitEasing}
+          dragAnywhere={dragAnywhere}
         >
           {children(close)}
         </RisingSheet>
