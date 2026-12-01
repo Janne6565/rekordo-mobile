@@ -65,6 +65,23 @@ export interface FriendsOverview {
   outgoing?: ProfileSummary[];
 }
 
+/**
+ * One record behind a feed line, for the detail sheet.
+ *
+ * `subjectId` is the copy for a copy line and the wishlist item for a wish line: the id the
+ * friend's shelf or wishlist opens that record by.
+ */
+export interface ActivityItem {
+  subjectId?: string;
+  title?: string;
+  artistName?: string;
+  releaseId?: string;
+  format?: string;
+  year?: number;
+  coverArtUrl?: string;
+  occurredAt?: string;
+}
+
 export interface ActivityEntry {
   id?: string;
   type?: ActivityType;
@@ -84,6 +101,15 @@ export interface ActivityEntry {
    * this is what picks the sentence.
    */
   byViewer?: boolean;
+  /**
+   * Every record the line is about, newest first: one for a single line, the burst for a
+   * collapsed one, only those still shared. Absent from a server older than the sheet.
+   */
+  items?: ActivityItem[];
+  /** How many of a burst's records were hidden or deleted since; `copyCount` still counts them. */
+  hiddenCount?: number;
+  /** When the wish behind a fulfilled line was made, if the server knows. */
+  wishedSince?: string;
 }
 
 export interface SharedCopy {

@@ -2,13 +2,16 @@ import type { ActivityEntry } from "@/api/friends";
 import { ReleaseArt } from "@/components/ReleaseArt";
 import { Skeleton } from "@/components/Skeleton";
 import { formatRelativeTime } from "@/domain/relativeTime";
+import { ActivitySheet } from "@/features/friends/ActivitySheet";
 import { Avatar } from "@/features/friends/Avatar";
 import { EmptyPanel } from "@/features/friends/EmptyPanel";
+import { itemsOf, totalOf } from "@/features/friends/activityItems";
 import { colors, fonts } from "@/theme/colors";
 import type { Format } from "@janne6565/rekordo-shared";
 import { FORMAT_LABELS } from "@janne6565/rekordo-shared";
 import { useRouter } from "expo-router";
 import i18n from "i18next";
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -23,6 +26,10 @@ export function ActivityList({
   loading,
 }: { readonly entries: readonly ActivityEntry[]; readonly loading: boolean }) {
   const { t, i18n } = useTranslation();
+  // The line the sheet shows stays put while the sheet plays its exit, so it is kept apart
+  // from whether the sheet is open.
+  const [selected, setSelected] = useState<ActivityEntry | null>(null);
+  const [open, setOpen] = useState(false);
 
   if (loading) {
     return (
@@ -44,36 +51,55 @@ export function ActivityList({
         <View key={label}>
           <Text style={styles.dayLabel}>{label}</Text>
           {rows.map((entry) => (
-            <Entry key={entry.id} entry={entry} />
+            <Entry
+              key={entry.id}
+              entry={entry}
+              onOpen={() => {
+                setSelected(entry);
+                setOpen(true);
+              }}
+            />
           ))}
         </View>
       ))}
+      {selected !== null && (
+        <ActivitySheet entry={selected} open={open} onClose={() => setOpen(false)} />
+      )}
     </View>
   );
 }
 
-function Entry({ entry }: { readonly entry: ActivityEntry }) {
+function Entry({ entry, onOpen }: { readonly entry: ActivityEntry; readonly onOpen: () => void }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const name = entry.actor?.displayName ?? entry.actor?.handle ?? "";
-  const count = entry.copyCount ?? 1;
+  const count = totalOf(entry);
   const handle = entry.actor?.handle ?? null;
   const destination = destinationOf(entry);
+  // Every line about a record opens the sheet; an accepted request has no record and goes
+  // straight to the person.
+  const opensSheet = isAboutARecord(entry) || count > 1;
+  const titles = count > 1 ? titlesLine(entry, count) : null;
 
   return (
     <Pressable
-      // A line whose actor never claimed a handle has nowhere to go — there is no page for
-      // a person without one — so it stays an inert row rather than a tap that lands
-      // nowhere.
-      disabled={handle === null}
-      accessibilityRole={handle === null ? "text" : "button"}
-      onPress={() =>
-        handle !== null &&
-        router.push({
-          pathname: "/profiles/[handle]",
-          params: destination === "wishlist" ? { handle, tab: "wishlist" } : { handle },
-        })
-      }
+      // A line whose actor never claimed a handle and has no record to show has nowhere to
+      // go — there is no page for a person without one — so it stays an inert row rather
+      // than a tap that lands nowhere.
+      disabled={handle === null && !opensSheet}
+      accessibilityRole={handle === null && !opensSheet ? "text" : "button"}
+      onPress={() => {
+        if (opensSheet) {
+          onOpen();
+          return;
+        }
+        if (handle !== null) {
+          router.push({
+            pathname: "/profiles/[handle]",
+            params: destination === "wishlist" ? { handle, tab: "wishlist" } : { handle },
+          });
+        }
+      }}
       style={({ pressed }) => [styles.entry, pressed && styles.entryPressed]}
     >
       <Avatar name={name} uri={entry.actor?.avatarUrl} size={24} />
@@ -82,22 +108,22 @@ function Entry({ entry }: { readonly entry: ActivityEntry }) {
           <Sentence entry={entry} name={name} count={count} />
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {[
-            entry.artistName,
-            entry.format ? FORMAT_LABELS[entry.format as Format] : undefined,
-            entry.year?.toString(),
-            entry.occurredAt
-              ? formatRelativeTime(new Date(entry.occurredAt).getTime(), i18n.language)
-              : undefined,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          {titles ??
+            [
+              entry.artistName,
+              entry.format ? FORMAT_LABELS[entry.format as Format] : undefined,
+              entry.year?.toString(),
+              entry.occurredAt
+                ? formatRelativeTime(new Date(entry.occurredAt).getTime(), i18n.language)
+                : undefined,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
         </Text>
         {/*
-         * What the tap does, written out. The feed carries a few sleeves from a collapsed
-         * line and no copy ids, so there is nothing to open that is exactly these eight —
-         * but the destination is their shelf, sorted newest first, which puts them at the
-         * top of it. Plain text, not a button of its own: the whole row is the target now.
+         * What the tap does, written out. A line about a record opens the detail sheet,
+         * which lists exactly these records and links on to their shelf or wishlist.
+         * Plain text, not a button of its own: the whole row is the target.
          */}
         {handle !== null && (
           <Text style={styles.seeAll}>
@@ -124,6 +150,24 @@ function Entry({ entry }: { readonly entry: ActivityEntry }) {
       )}
     </Pressable>
   );
+}
+
+/**
+ * The second line of a grouped entry: the first two titles and how many more.
+ *
+ * It used to repeat the first record's artist and format, which read as if every record
+ * in the burst were that artist on that format. A server older than the detail sheet
+ * sends no titles, and the line then keeps that old meta rather than showing nothing.
+ */
+function titlesLine(entry: ActivityEntry, count: number): string | null {
+  const titles = itemsOf(entry)
+    .map((item) => item.title)
+    .filter((title): title is string => Boolean(title))
+    .slice(0, 2);
+  if (titles.length === 0) return null;
+  const more = count - titles.length;
+  const joined = titles.join(", ");
+  return more > 0 ? i18n.t("friends.titlesMore", { titles: joined, count: more }) : joined;
 }
 
 /**
@@ -156,7 +200,7 @@ function destinationOf(entry: ActivityEntry): "wishlist" | "shelf" | "profile" {
  * The line itself, written with Trans rather than assembled from fragments — German has to
  * be free to put the name, the verb and the title in German order.
  */
-function Sentence({
+export function Sentence({
   entry,
   name,
   count,
