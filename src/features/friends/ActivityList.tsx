@@ -212,7 +212,14 @@ function CoverStack({
           key={index}
           style={[styles.stackSleeve, { left: index * 6, zIndex: sleeves.length - index }]}
         >
-          <ReleaseArt release={sleeve} style={{ width: 33, height: 33, borderRadius: 4 }} />
+          {/* Flat covers, not format marks. The mark is a cover with a record leaning out
+              and drop shadows sized for a 44px tile; three of them overlapped at 33px piled
+              those shadows into dark edges and a grey halo round the count. */}
+          <ReleaseArt
+            release={sleeve}
+            variant="bleed"
+            style={{ width: 33, height: 33, borderRadius: 4 }}
+          />
         </View>
       ))}
       {/* How many more the fan leaves out, so seven never reads as three. */}
