@@ -144,7 +144,7 @@ function Entry({ entry, onOpen }: { readonly entry: ActivityEntry; readonly onOp
        */}
       {isAboutARecord(entry) &&
         (count > 1 && stackOf(entry).length > 1 ? (
-          <CoverStack sleeves={stackOf(entry)} />
+          <CoverStack sleeves={stackOf(entry)} more={count - stackOf(entry).length} />
         ) : (
           <ReleaseArt
             release={{ coverArtUrl: entry.coverArtUrl ?? null, format: entry.format as Format }}
@@ -200,7 +200,10 @@ function stackOf(entry: ActivityEntry): Sleeve[] {
  * The fan of sleeves beside a grouped line, as the web draws it: the newest in front, the
  * others peeking out behind it, so the row says "several records" before it is read.
  */
-function CoverStack({ sleeves }: { readonly sleeves: readonly Sleeve[] }) {
+function CoverStack({
+  sleeves,
+  more,
+}: { readonly sleeves: readonly Sleeve[]; readonly more: number }) {
   return (
     <View style={styles.stack}>
       {sleeves.map((sleeve, index) => (
@@ -212,6 +215,12 @@ function CoverStack({ sleeves }: { readonly sleeves: readonly Sleeve[] }) {
           <ReleaseArt release={sleeve} style={{ width: 33, height: 33, borderRadius: 4 }} />
         </View>
       ))}
+      {/* How many more the fan leaves out, so seven never reads as three. */}
+      {more > 0 && (
+        <View style={styles.stackMore}>
+          <Text style={styles.stackMoreText}>+{more}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -342,6 +351,27 @@ const styles = StyleSheet.create({
   strong: { fontWeight: "700" },
   meta: { fontFamily: fonts.sans, fontSize: 12, color: colors.inkMuted, marginTop: 2 },
   stack: { width: 48, height: 40, position: "relative" },
+  stackMore: {
+    position: "absolute",
+    right: -4,
+    bottom: -6,
+    zIndex: 10,
+    height: 18,
+    minWidth: 22,
+    paddingHorizontal: 5,
+    borderRadius: 999,
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stackMoreText: {
+    fontFamily: "ui-monospace",
+    fontSize: 10,
+    fontWeight: "500",
+    color: colors.inkMuted,
+  },
   stackSleeve: {
     position: "absolute",
     top: 2,
