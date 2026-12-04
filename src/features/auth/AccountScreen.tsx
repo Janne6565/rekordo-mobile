@@ -3,6 +3,7 @@ import { PictureRow } from "@/features/account/PictureRow";
 import { StorageMeterRow } from "@/features/account/StorageMeterRow";
 import { useProfilePictureLogic } from "@/features/account/useProfilePictureLogic";
 import { AuthForm } from "@/features/auth/AuthForm";
+import { SessionPending } from "@/features/auth/SessionPending";
 import { useAccountLogic } from "@/features/auth/useAccountLogic";
 import { Avatar } from "@/features/friends/Avatar";
 import { CollectionStatsBlock } from "@/features/profile/CollectionStatsBlock";
@@ -52,12 +53,10 @@ export function AccountScreen() {
     }, [needsConfirmation, refreshAccount]),
   );
 
+  // A spinner while the session is checked, and an offline notice -- never the sign-in
+  // form -- when the server cannot be reached to check it.
   if (logic.restoring) {
-    return (
-      <SafeAreaView style={styles.centered}>
-        <ActivityIndicator color={colors.ink} />
-      </SafeAreaView>
-    );
+    return <SessionPending />;
   }
 
   return (

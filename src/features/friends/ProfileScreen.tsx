@@ -2,6 +2,7 @@ import type { SharedCopy } from "@/api/friends";
 import { CopyTile } from "@/components/CopyTile";
 import { ReleaseArt } from "@/components/ReleaseArt";
 import { WishRow, wishCardStyle } from "@/components/WishRow";
+import { SessionPending } from "@/features/auth/SessionPending";
 import { Avatar } from "@/features/friends/Avatar";
 import { useFriendProfileLogic } from "@/features/friends/useFriendsLogic";
 import { useSharedCoverPhotos } from "@/features/friends/useSharedCoverPhotos";
@@ -227,7 +228,13 @@ function RelationshipAction({ logic }: { readonly logic: Logic }) {
    * that can only ever come back a 401. Shown and disabled rather than hidden — the button
    * is what the screen is for, and a stranger who cannot see it learns nothing about why.
    * The friends list makes the same point once, under the list.
+   *
+   * Not while the session is still being checked, though: offering a signed-in person the
+   * way to sign in, because the connection is slow, reads as having been logged out.
    */
+  if (logic.sessionPending) {
+    return <SessionPending inline />;
+  }
   if (!logic.signedIn) {
     return (
       <View style={styles.askSignedOut}>

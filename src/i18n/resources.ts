@@ -1281,6 +1281,13 @@ const enCommon = {
   scaffold: {
     comingInPhaseTwo: "This screen arrives with the local-first core.",
   },
+  session: {
+    checking: "Checking your account",
+    offline: {
+      title: "You're offline",
+      body: "Your account is still signed in on this phone. It will load as soon as the connection is back.",
+    },
+  },
   time: {
     now: "just now",
     minute_one: "1 minute ago",
@@ -2585,6 +2592,13 @@ const deCommon: CommonSchema = {
   },
   scaffold: {
     comingInPhaseTwo: "Dieser Screen kommt mit dem Local-First-Kern.",
+  },
+  session: {
+    checking: "Konto wird geprüft",
+    offline: {
+      title: "Du bist offline",
+      body: "Du bist auf diesem Gerät weiterhin angemeldet. Dein Konto lädt, sobald die Verbindung wieder da ist.",
+    },
   },
   time: {
     now: "gerade eben",

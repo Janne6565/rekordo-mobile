@@ -29,6 +29,8 @@ const MIN_QUERY = 3;
  */
 export function useFriendsLogic() {
   const signedIn = useAppSelector((state) => state.auth.status === "signedIn");
+  /** Still working out whether there is a session — not the same as having none. */
+  const sessionPending = useAppSelector((state) => state.auth.status === "unknown");
   const queryClient = useQueryClient();
   const router = useRouter();
   const { store } = useStore();
@@ -146,6 +148,7 @@ export function useFriendsLogic() {
 
   return {
     signedIn,
+    sessionPending,
     /**
      * Whether the handle screen comes first. Undefined while the settings load, so the tab
      * waits rather than flashing the claim form at somebody who already has one.
@@ -187,6 +190,8 @@ export function useFriendProfileLogic(handle: string) {
    * than letting the button run into a 401.
    */
   const signedIn = useAppSelector((state) => state.auth.status === "signedIn");
+  /** Still working out whether there is a session — not the same as having none. */
+  const sessionPending = useAppSelector((state) => state.auth.status === "unknown");
 
   const person = useQuery({
     queryKey: ["profile", clean],
@@ -302,6 +307,7 @@ export function useFriendProfileLogic(handle: string) {
   return {
     handle: clean,
     signedIn,
+    sessionPending,
     person: person.data,
     loading: person.isLoading,
     failed: person.isError,

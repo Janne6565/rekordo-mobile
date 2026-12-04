@@ -102,10 +102,55 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   return (options.raw === true ? await response.arrayBuffer() : await response.json()) as T;
 }
 
-/** Exchanges the stored refresh token for a new pair. Returns null when there is no session. */
-export async function refreshSession(): Promise<string | null> {
+/**
+ * What reading the session back out of the keychain came to.
+ *
+ * "unreachable" is the case the old shape could not say: there is a session on this phone,
+ * but the server could not be asked about it -- no signal, a captive portal, a server
+ * having a bad minute. That is not the same as having no session, and treating it as one
+ * showed signed-in people the signed-out screens (and, worse, threw their token away).
+ */
+export type SessionRestore =
+  | { readonly kind: "none" }
+  | { readonly kind: "restored"; readonly token: string }
+  | { readonly kind: "unreachable" };
+
+/**
+ * Whether a failure means the server looked at the token and refused it.
+ *
+ * Only then is the token dead. A fetch that never arrived throws a TypeError rather than
+ * an HttpError, and a 5xx, a 408 or a 429 is the server not answering the question at all.
+ */
+export function isRejection(error: unknown): boolean {
+  return (
+    error instanceof HttpError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 408 &&
+    error.status !== 429
+  );
+}
+
+/*
+ * One exchange at a time. The server rotates the refresh token on every exchange, so two
+ * running side by side would send the same token twice -- and the second, arriving after
+ * the rotation, is refused and signs the phone out.
+ */
+let inFlight: Promise<SessionRestore> | null = null;
+
+/** Exchanges the stored refresh token for a new pair, saying why when it cannot. */
+export function restoreSession(): Promise<SessionRestore> {
+  if (inFlight === null) {
+    inFlight = exchange().finally(() => {
+      inFlight = null;
+    });
+  }
+  return inFlight;
+}
+
+async function exchange(): Promise<SessionRestore> {
   const stored = await readRefreshToken();
-  if (stored === null) return null;
+  if (stored === null) return { kind: "none" };
   try {
     const session = await request<{ accessToken?: string; refreshToken?: string }>(
       "/api/v1/auth/refresh",
@@ -115,14 +160,23 @@ export async function refreshSession(): Promise<string | null> {
         noRetry: true,
       },
     );
-    if (session.accessToken === undefined) return null;
+    if (session.accessToken === undefined) return { kind: "none" };
     setAccessToken(session.accessToken);
     // The server rotates the refresh token on every exchange, so store the new one or the
     // session dies at the old token's expiry.
     if (session.refreshToken !== undefined) await writeRefreshToken(session.refreshToken);
-    return session.accessToken;
-  } catch {
+    return { kind: "restored", token: session.accessToken };
+  } catch (error) {
+    // Only a token the server has turned down is forgotten. One that could not be shown
+    // to it -- a bad connection -- is kept for the next attempt.
+    if (!isRejection(error)) return { kind: "unreachable" };
     await writeRefreshToken(null);
-    return null;
+    return { kind: "none" };
   }
+}
+
+/** Exchanges the stored refresh token for a new pair. Returns null when there is none to use. */
+export async function refreshSession(): Promise<string | null> {
+  const result = await restoreSession();
+  return result.kind === "restored" ? result.token : null;
 }
