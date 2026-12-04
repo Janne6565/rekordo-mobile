@@ -28,6 +28,14 @@ interface AuthState {
   /** Set when a signed-in device still has a local collection that has never synced. */
   readonly firstSyncPending: boolean;
   readonly syncOutcome: SyncOutcome | null;
+  /**
+   * Set while the session is still "unknown" because the server cannot be reached: there
+   * is a token on this phone, but nothing has been able to check it yet. Screens that need
+   * an account say "offline" instead of "signed out" -- the token is kept and checked again.
+   */
+  readonly offline: boolean;
+  /** Bumped by an explicit "try again", so the restore runs once more right away. */
+  readonly restoreAttempt: number;
 }
 
 const initialState: AuthState = {
@@ -35,6 +43,8 @@ const initialState: AuthState = {
   user: null,
   firstSyncPending: false,
   syncOutcome: null,
+  offline: false,
+  restoreAttempt: 0,
 };
 
 /**
@@ -52,12 +62,27 @@ const authSlice = createSlice({
       state.status = "signedIn";
       state.user = action.payload.user;
       state.firstSyncPending = action.payload.firstSyncPending;
+      state.offline = false;
     },
     signedOut(state) {
       state.status = "anonymous";
+      state.offline = false;
       state.user = null;
       state.firstSyncPending = false;
       state.syncOutcome = null;
+    },
+    /**
+     * The restore could not reach the server, or has been waiting on it long enough to say
+     * so. Only meaningful before the session is known: once signed in or out, it is ignored.
+     */
+    sessionUnreachable(state) {
+      if (state.status === "unknown") state.offline = true;
+    },
+    /** Somebody pressed "try again" on the offline notice. */
+    restoreRetried(state) {
+      if (state.status !== "unknown") return;
+      state.offline = false;
+      state.restoreAttempt += 1;
     },
     /**
      * The account came back changed -- renamed, or its address confirmed. Nothing else
@@ -83,6 +108,8 @@ const authSlice = createSlice({
 export const {
   signedIn,
   signedOut,
+  sessionUnreachable,
+  restoreRetried,
   accountChanged,
   firstSyncResolved,
   syncOutcomeRecorded,

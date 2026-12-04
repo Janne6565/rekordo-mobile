@@ -1,5 +1,6 @@
 import type { ProfileSummary } from "@/api/friends";
 import { formatRelativeTime } from "@/domain/relativeTime";
+import { SessionPending } from "@/features/auth/SessionPending";
 import { ActivityList } from "@/features/friends/ActivityList";
 import { Avatar } from "@/features/friends/Avatar";
 import { ClaimHandlePanel } from "@/features/friends/ClaimHandlePanel";
@@ -104,6 +105,11 @@ export function FriendsScreen() {
       useNativeDriver: true,
     }).start();
   }, [logic.searching, spinner]);
+
+  // A session still being checked -- or that cannot be, offline -- is not a signed-out one.
+  if (logic.sessionPending) {
+    return <SessionPending />;
+  }
 
   if (!logic.signedIn) {
     return <SignedOutFind logic={logic} />;
