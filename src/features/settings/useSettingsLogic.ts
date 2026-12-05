@@ -50,6 +50,8 @@ export function useSettingsLogic() {
   const { store } = useStore();
   const { i18n } = useTranslation();
   const user = useAppSelector((state) => state.auth.user);
+  /** The session is still being checked (or cannot be, offline): neither in nor out. */
+  const sessionPending = useAppSelector((state) => state.auth.status === "unknown");
 
   const [values, setValues] = useState<SettingsValues | undefined>(undefined);
   const [copyCount, setCopyCount] = useState(0);
@@ -126,6 +128,7 @@ export function useSettingsLogic() {
 
   return {
     signedIn: user !== null,
+    sessionPending,
     values,
     copyCount,
     state: (row: string): RowState => states[row] ?? "idle",

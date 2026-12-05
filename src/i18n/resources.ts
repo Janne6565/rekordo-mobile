@@ -346,6 +346,7 @@ const enCommon = {
     },
     sync: {
       title: "Sync across devices",
+      waiting: "Waiting for a connection to check your account.",
       lastSynced: "Last synced {{when}}",
       never: "Not synced yet",
       anonymous_one: "One copy lives on this phone only",
@@ -1644,6 +1645,7 @@ const deCommon: CommonSchema = {
     },
     sync: {
       title: "Geräteübergreifend synchronisieren",
+      waiting: "Warte auf Verbindung, um dein Konto zu prüfen.",
       lastSynced: "Zuletzt {{when}} abgeglichen",
       never: "Noch nicht abgeglichen",
       anonymous_one: "Ein Exemplar liegt nur auf diesem Telefon",
