@@ -44,9 +44,11 @@ export function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <Text style={styles.scope}>
-          {logic.signedIn ? t("settings.scope.signedIn") : t("settings.scope.anonymous")}
-        </Text>
+        {!logic.sessionPending && (
+          <Text style={styles.scope}>
+            {logic.signedIn ? t("settings.scope.signedIn") : t("settings.scope.anonymous")}
+          </Text>
+        )}
 
         <Text style={styles.sectionLabel}>{t("settings.section.languageCurrency")}</Text>
         <View style={styles.card}>
@@ -113,18 +115,20 @@ export function SettingsScreen() {
             <View style={styles.rowText}>
               <Text style={styles.rowTitle}>{t("settings.sync.title")}</Text>
               <Text style={styles.rowBody}>
-                {!logic.signedIn
-                  ? t("settings.sync.anonymous", { count: logic.copyCount })
-                  : values === undefined
-                    ? " "
-                    : values.lastSyncedAt === null
-                      ? t("settings.sync.never")
-                      : t("settings.sync.lastSynced", {
-                          when: formatRelativeTime(values.lastSyncedAt, i18n.language),
-                        })}
+                {logic.sessionPending
+                  ? t("settings.sync.waiting")
+                  : !logic.signedIn
+                    ? t("settings.sync.anonymous", { count: logic.copyCount })
+                    : values === undefined
+                      ? " "
+                      : values.lastSyncedAt === null
+                        ? t("settings.sync.never")
+                        : t("settings.sync.lastSynced", {
+                            when: formatRelativeTime(values.lastSyncedAt, i18n.language),
+                          })}
               </Text>
             </View>
-            {logic.signedIn ? (
+            {logic.sessionPending ? null : logic.signedIn ? (
               <Switch
                 value={values?.syncEnabled ?? true}
                 onValueChange={logic.setSyncEnabled}

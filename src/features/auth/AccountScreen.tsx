@@ -53,12 +53,6 @@ export function AccountScreen() {
     }, [needsConfirmation, refreshAccount]),
   );
 
-  // A spinner while the session is checked, and an offline notice -- never the sign-in
-  // form -- when the server cannot be reached to check it.
-  if (logic.restoring) {
-    return <SessionPending />;
-  }
-
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
@@ -80,7 +74,21 @@ export function AccountScreen() {
           )
         }
       >
-        {logic.user === null ? (
+        {logic.restoring ? (
+          /*
+           * The session is still being checked, or cannot be, offline. Never the sign-in
+           * form -- that reads as having been logged out -- but everything that lives on
+           * this phone stays reachable: the stats, Settings and the legal documents.
+           */
+          <>
+            <SessionPending inline />
+            <CollectionStatsBlock />
+            <View style={styles.card}>
+              <DeviceSettingsRow />
+            </View>
+            <LegalSection />
+          </>
+        ) : logic.user === null ? (
           <>
             <AuthForm logic={logic} />
             <CollectionStatsBlock />
@@ -101,6 +109,26 @@ export function AccountScreen() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** The pointer to Settings, which are about this phone and so reachable with no network. */
+function DeviceSettingsRow() {
+  const { t } = useTranslation();
+  const router = useRouter();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push("/settings")}
+      style={[styles.row, styles.rowLast]}
+    >
+      <View style={styles.rowText}>
+        <Text style={styles.rowTitle}>{t("account.deviceSettings.title")}</Text>
+        <Text style={styles.rowBody}>{t("account.deviceSettings.body")}</Text>
+      </View>
+      <ChevronRight size={16} color={colors.inkSubtle} strokeWidth={1.75} />
+    </Pressable>
   );
 }
 
@@ -253,17 +281,7 @@ function SignedIn({ logic }: { readonly logic: ReturnType<typeof useAccountLogic
             rather than the account. One pointer row replaces them, so the sync switch stays
             findable from the screen people already know it by. 28b puts it last: it is the
             row that leaves this card, and those go at the bottom. */}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/settings")}
-          style={[styles.row, styles.rowLast]}
-        >
-          <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>{t("account.deviceSettings.title")}</Text>
-            <Text style={styles.rowBody}>{t("account.deviceSettings.body")}</Text>
-          </View>
-          <ChevronRight size={16} color={colors.inkSubtle} strokeWidth={1.75} />
-        </Pressable>
+        <DeviceSettingsRow />
       </View>
 
       <LegalSection />
