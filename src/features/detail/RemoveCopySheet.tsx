@@ -1,9 +1,11 @@
+import { RatingStar } from "@/components/RatingStar";
 import { ReleaseArt } from "@/components/ReleaseArt";
 import { type RemoveRow, RemoveSheet } from "@/components/RemoveSheet";
+import { STARS, starFill } from "@/domain/rating";
 import { colors, ink } from "@/theme/colors";
 import type { Copy, Photo, Release } from "@janne6565/rekordo-shared";
 import { CONDITION_SHORT, FORMAT_LABELS, copyFormat } from "@janne6565/rekordo-shared";
-import { Star, Trash2 } from "lucide-react-native";
+import { Trash2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Image, StyleSheet, View } from "react-native";
 
@@ -72,14 +74,14 @@ export function RemoveCopySheet({
       label: t("remove.rating"),
       value: (
         <View style={styles.stars}>
-          {Array.from({ length: copy.rating }, (_, index) => (
-            <Star
-              // biome-ignore lint/suspicious/noArrayIndexKey: identical stars, never reordered
-              key={index}
+          {/* Only what goes: a star that was never given is not leaving with the copy. */}
+          {STARS.filter((star) => starFill(star, copy.rating) !== "empty").map((star) => (
+            <RatingStar
+              key={star}
+              fill={starFill(star, copy.rating)}
               size={13}
-              color={colors.accent}
-              fill={colors.accent}
-              strokeWidth={1.5}
+              lit={colors.accent}
+              hollow={ink(0.2)}
             />
           ))}
         </View>

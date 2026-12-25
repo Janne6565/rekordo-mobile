@@ -193,6 +193,8 @@ export class SqliteLocalStore implements LocalStore {
         purchasedAt     TEXT,
         notes           TEXT,
         notesConflict   TEXT,
+        -- Halves survive this: INTEGER is an affinity, and it only converts what is whole.
+        -- 4.5 is stored as the REAL it is, so the databases already out there need nothing.
         rating          INTEGER,
         -- Which of this copy's images stands for it: AUTO, PREFERRED or HIDDEN. Defaulted
         -- rather than nullable, because "nobody said" and "the first photo wins" are the

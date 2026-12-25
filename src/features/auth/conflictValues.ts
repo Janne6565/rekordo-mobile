@@ -1,3 +1,4 @@
+import { starText } from "@/domain/rating";
 import type { Condition, Format, ReviewableField } from "@janne6565/rekordo-shared";
 import { CONDITION_LABELS, FORMAT_LABELS } from "@janne6565/rekordo-shared";
 
@@ -19,7 +20,7 @@ export function conflictValueText(
   if (value === null || value === undefined || value === "") return empty;
   switch (field) {
     case "rating":
-      return "★".repeat(Number(value)).padEnd(5, "☆");
+      return starText(Number(value));
     case "condition":
     case "sleeveCondition":
       return CONDITION_LABELS[value as Condition] ?? String(value);

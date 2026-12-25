@@ -1,4 +1,6 @@
+import { RatingStar } from "@/components/RatingStar";
 import { ReleaseArt } from "@/components/ReleaseArt";
+import { STARS, starFill } from "@/domain/rating";
 import { CopyEditor } from "@/features/detail/CopyEditor";
 import { CoverSheet } from "@/features/detail/CoverSheet";
 import { RemoveCopySheet } from "@/features/detail/RemoveCopySheet";
@@ -24,7 +26,7 @@ import {
 import * as Crypto from "expo-crypto";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ChevronLeft, CopyPlus, Pencil, Star, Trash2 } from "lucide-react-native";
+import { ChevronLeft, CopyPlus, Pencil, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from "react-native";
@@ -354,16 +356,16 @@ function DetailBody({
          * already left, so they are simply not shown yet.
          */}
         <Animated.View style={[styles.stars, { opacity: accent }]}>
-          {[1, 2, 3, 4, 5].map((star) => (
-            <Star
+          {STARS.map((star) => (
+            <RatingStar
               key={star}
+              fill={starFill(star, copy.rating)}
               size={15}
-              strokeWidth={1.5}
+              lit={chrome.accent}
               // An empty star is a secondary glyph, so it takes the tone every other
               // secondary glyph on this screen takes. `line` is 9% -- a hairline weight
               // for 1px rules, which left the unearned stars all but invisible.
-              color={star <= (copy.rating ?? 0) ? chrome.accent : chrome.muted}
-              fill={star <= (copy.rating ?? 0) ? chrome.accent : "transparent"}
+              hollow={chrome.muted}
             />
           ))}
         </Animated.View>

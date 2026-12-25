@@ -137,7 +137,7 @@ export interface SharedCopy {
   /** Sleeve grade — graded separately from the media since design 8d. */
   sleeveCondition?: string;
   /**
-   * One to five stars, or null.
+   * Half a star to five, in halves, or null.
    *
    * Null both when the copy is unrated and when the owner has not turned ratings on, and
    * the server will not say which. Drawing nothing in either case is what keeps the two

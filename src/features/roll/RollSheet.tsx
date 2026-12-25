@@ -1,5 +1,6 @@
 import { RatingFloor } from "@/components/RatingFloor";
 import { RisingSheet, useSheetBottom } from "@/components/RisingSheet";
+import { starText } from "@/domain/rating";
 import { RollWheel } from "@/features/roll/RollWheel";
 import { useRollRows } from "@/features/roll/useRollRows";
 import { curve, useCross, useReducedMotion } from "@/lib/motion";
@@ -542,10 +543,7 @@ function Pool({ logic }: { readonly logic: RollLogic }) {
 function facts(row: RollRow): string {
   const parts: string[] = [FORMAT_LABELS[copyFormat(row.copy, row.release)]];
   if (row.copy.condition !== null) parts.push(CONDITION_LABELS[row.copy.condition]);
-  if (row.copy.rating !== null && row.copy.rating > 0) {
-    const filled = Math.min(5, Math.round(row.copy.rating));
-    parts.push("★".repeat(filled) + "☆".repeat(5 - filled));
-  }
+  if (row.copy.rating !== null && row.copy.rating > 0) parts.push(starText(row.copy.rating));
   return parts.join(" · ");
 }
 
