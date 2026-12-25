@@ -1,3 +1,4 @@
+import { parseRating } from "@/domain/rating";
 import type { Condition, Copy, Format, Release, WishlistItem } from "@janne6565/rekordo-shared";
 import {
   CONDITIONS,
@@ -199,7 +200,6 @@ export function fromCsv(text: string): { rows: CsvRow[]; skipped: number } {
       skipped += 1;
       continue;
     }
-    const rating = Number.parseInt(at(row, "rating"), 10);
     const year = Number.parseInt(at(row, "year"), 10);
     rows.push({
       releaseId,
@@ -216,7 +216,7 @@ export function fromCsv(text: string): { rows: CsvRow[]; skipped: number } {
       currency: at(row, "currency") === "" ? "EUR" : at(row, "currency"),
       purchasedOn: at(row, "purchasedOn") === "" ? null : at(row, "purchasedOn"),
       purchasedAt: at(row, "purchasedAt") === "" ? null : at(row, "purchasedAt"),
-      rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
+      rating: parseRating(at(row, "rating")),
       notes: at(row, "notes") === "" ? null : at(row, "notes"),
     });
   }

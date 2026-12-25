@@ -1,4 +1,6 @@
+import { RatingStar } from "@/components/RatingStar";
 import { CHOOSABLE_FORMATS } from "@/domain/formats";
+import { STARS, ratingAfterPress, starFill } from "@/domain/rating";
 import { CoverSheet } from "@/features/detail/CoverSheet";
 import { fonts } from "@/theme/colors";
 import type {
@@ -15,8 +17,8 @@ import {
   FORMAT_LABELS,
   useCopyEditorLogic,
 } from "@janne6565/rekordo-shared";
-import { Eye, EyeOff, Star } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react-native";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -331,26 +333,11 @@ function CopyEditorFields({
       </Labelled>
 
       <Labelled label={t("detail.rating")} chrome={chrome}>
-        <View style={styles.stars}>
-          {[1, 2, 3, 4, 5].map((star) => (
-            <Pressable
-              key={star}
-              accessibilityRole="button"
-              accessibilityLabel={t("editor.rate", { count: star })}
-              // Tapping the current rating clears it, so a mis-tap is not permanent.
-              onPress={() => editor.set("rating", editor.fields.rating === star ? null : star)}
-            >
-              <Star
-                size={22}
-                strokeWidth={1.5}
-                // Same as the read-only row: `line` is a rule tone, not a glyph tone, and
-                // a rating you cannot see the empty half of is one you cannot read.
-                color={star <= (editor.fields.rating ?? 0) ? chrome.accent : chrome.muted}
-                fill={star <= (editor.fields.rating ?? 0) ? chrome.accent : "transparent"}
-              />
-            </Pressable>
-          ))}
-        </View>
+        <RatingInput
+          value={editor.fields.rating}
+          chrome={chrome}
+          onChange={(rating) => editor.set("rating", rating)}
+        />
       </Labelled>
 
       <Labelled label={t("detail.notes")} chrome={chrome}>
@@ -386,6 +373,52 @@ function CopyEditorFields({
         </Text>
       </Pressable>
     </>
+  );
+}
+
+/** Five stars to press. What a press does is `ratingAfterPress`, which the web app shares. */
+function RatingInput({
+  value,
+  chrome,
+  onChange,
+}: {
+  readonly value: number | null;
+  readonly chrome: DetailChrome;
+  readonly onChange: (rating: number | null) => void;
+}) {
+  const { t } = useTranslation();
+  const [pressedLast, setPressedLast] = useState<number | null>(null);
+
+  return (
+    <View style={styles.stars}>
+      {STARS.map((star) => {
+        const next = ratingAfterPress(star, value, pressedLast);
+        return (
+          <Pressable
+            key={star}
+            accessibilityRole="button"
+            // What the press will do, because that is no longer the star's own number: the
+            // second one on the same star gives half of it, and the third takes it away.
+            accessibilityLabel={
+              next === null ? t("editor.clearRating") : t("editor.rate", { count: next })
+            }
+            onPress={() => {
+              setPressedLast(star);
+              onChange(next);
+            }}
+          >
+            <RatingStar
+              fill={starFill(star, value)}
+              size={22}
+              lit={chrome.accent}
+              // Same as the read-only row: `line` is a rule tone, not a glyph tone, and
+              // a rating you cannot see the empty half of is one you cannot read.
+              hollow={chrome.muted}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 

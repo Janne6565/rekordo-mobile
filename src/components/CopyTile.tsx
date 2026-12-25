@@ -1,4 +1,4 @@
-import { starGlyphs } from "@/domain/rating";
+import { starGlyphs, starText } from "@/domain/rating";
 import { colors, ink } from "@/theme/colors";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
@@ -63,9 +63,8 @@ export function CopyTile({
 }
 
 /**
- * The glyphs come from `starGlyphs`, which the shared detail sheet reads too: a friend's
- * shelf and your own draw the same stars, and rounding them in two places is how the two end
- * up disagreeing about what a 3 looks like. Whole stars only — a half at this size is a smudge.
+ * The glyphs come from `starGlyphs`: a friend's shelf and your own draw the same stars, and
+ * rounding them in two places is how the two end up disagreeing about what a 3 looks like.
  */
 function TileRating({ rating }: { readonly rating: number | null }) {
   const stars = starGlyphs(rating);
@@ -75,24 +74,50 @@ function TileRating({ rating }: { readonly rating: number | null }) {
   // arranged: a virtualised grid cannot measure rows it has never laid out, so one
   // measured tile has to answer for all of them. It also stops a row of three from
   // standing taller than its neighbours because one record happens to be rated.
+  if (stars === null) return <Text style={[styles.rating, styles.glyph]}> </Text>;
   return (
-    <Text style={styles.rating} numberOfLines={1}>
-      {stars === null ? (
-        " "
-      ) : (
-        <>
-          <Text style={styles.ratingOn}>{stars.on}</Text>
-          <Text style={styles.ratingOff}>{stars.off}</Text>
-        </>
+    // Named, because a half star is two glyphs on top of each other and would be read out as
+    // both. A view with nothing but a name is folded into its parent unless told otherwise.
+    <View
+      style={[styles.rating, styles.ratingRow]}
+      collapsable={false}
+      accessibilityLabel={starText(rating ?? 0)}
+    >
+      <Text style={[styles.glyph, styles.ratingOn]} numberOfLines={1}>
+        {stars.on}
+      </Text>
+      {stars.half && (
+        <View style={styles.half}>
+          <Text style={[styles.glyph, styles.halfGlyph, styles.ratingOff]}>☆</Text>
+          <View style={styles.halfOn}>
+            <Text style={[styles.glyph, styles.halfGlyph, styles.ratingOn, styles.halfOnGlyph]}>
+              ★
+            </Text>
+          </View>
+        </View>
       )}
-    </Text>
+      <Text style={[styles.glyph, styles.ratingOff]} numberOfLines={1}>
+        {stars.off}
+      </Text>
+    </View>
   );
 }
+
+const STAR_GAP = 1.5;
 
 const styles = StyleSheet.create({
   title: { fontSize: 11.5, fontWeight: "600", marginTop: 6, color: colors.ink },
   subtitle: { fontSize: 10.5, color: colors.inkMuted },
-  rating: { fontSize: 10, lineHeight: 13, letterSpacing: 1.5, marginTop: 3 },
+  rating: { marginTop: 3 },
+  ratingRow: { flexDirection: "row" },
+  glyph: { fontSize: 10, lineHeight: 13, letterSpacing: STAR_GAP },
   ratingOn: { color: colors.accent },
   ratingOff: { color: ink(0.2) },
+  // The gap is a margin here rather than letter spacing, which counts towards the glyph's
+  // width: half of that would be a little more than half a star.
+  half: { marginRight: STAR_GAP },
+  halfGlyph: { letterSpacing: 0 },
+  halfOn: { position: "absolute", top: 0, bottom: 0, left: 0, width: "50%", overflow: "hidden" },
+  // Wider than the box that cuts it, or the text would be laid out in half a star's width.
+  halfOnGlyph: { width: 64 },
 });

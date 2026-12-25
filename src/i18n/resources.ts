@@ -930,7 +930,8 @@ const enCommon = {
     badDate: "Not a date",
     wherePlaceholder: "Shop, market, website",
     notesPlaceholder: "Pressing, condition detail, where it came from",
-    rate: "Rate {{count}} out of 5",
+    rate: "Rate {{count, number}} out of 5",
+    clearRating: "Clear the rating",
   },
   legal: {
     appearance: {
@@ -2239,7 +2240,8 @@ const deCommon: CommonSchema = {
     badDate: "Kein Datum",
     wherePlaceholder: "Laden, Markt, Website",
     notesPlaceholder: "Pressung, Zustand, Herkunft",
-    rate: "{{count}} von 5 bewerten",
+    rate: "{{count, number}} von 5 bewerten",
+    clearRating: "Bewertung entfernen",
   },
   legal: {
     appearance: {

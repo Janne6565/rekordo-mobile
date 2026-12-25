@@ -114,6 +114,14 @@ describe("csv", () => {
     expect(rows[0]?.mediaCondition).toBe("VG_PLUS");
   });
 
+  it("brings a half star back out of a file, with the point or a German comma", () => {
+    const text = toCsv([{ ...copy, rating: 4.5 }], new Map([[release.id, release]]));
+    expect(fromCsv(text).rows[0]?.rating).toBe(4.5);
+
+    const { rows } = fromCsv('releaseId,rating\nr1,"3,5"\nr2,6\nr3,\n');
+    expect(rows.map((row) => row.rating)).toEqual([3.5, null, null]);
+  });
+
   it("ignores a trailing newline rather than reading it as a row", () => {
     expect(parseCsv("a,b\n1,2\n")).toEqual([
       ["a", "b"],
